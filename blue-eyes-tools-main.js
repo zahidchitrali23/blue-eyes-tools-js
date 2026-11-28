@@ -809,29 +809,472 @@
         }
       });
 
-      /* ----- Images to PDF ----- */
-      var imgPdfArr = [];
-      function renderImgPdfList() {
-        var ul = $("imgPdfList"); ul.innerHTML = "";
-        imgPdfArr.forEach(function (f, i) {
-          var li = document.createElement("li");
-          var name = document.createElement("span"); name.textContent = (i + 1) + ". " + f.name;
-          var sz = document.createElement("span"); sz.className = "sz"; sz.textContent = fmtBytes(f.size);
-          var up = document.createElement("button"); up.type = "button"; up.className = "move"; up.textContent = "↑"; up.disabled = i === 0; up.setAttribute("aria-label", "Move " + f.name + " up");
-          up.addEventListener("click", function () { var t = imgPdfArr[i - 1]; imgPdfArr[i - 1] = imgPdfArr[i]; imgPdfArr[i] = t; renderImgPdfList(); });
-          var dn = document.createElement("button"); dn.type = "button"; dn.className = "move"; dn.textContent = "↓"; dn.disabled = i === imgPdfArr.length - 1; dn.setAttribute("aria-label", "Move " + f.name + " down");
-          dn.addEventListener("click", function () { var t = imgPdfArr[i + 1]; imgPdfArr[i + 1] = imgPdfArr[i]; imgPdfArr[i] = t; renderImgPdfList(); });
-          var del = document.createElement("button"); del.type = "button"; del.textContent = "✕"; del.setAttribute("aria-label", "Remove " + f.name);
-          del.addEventListener("click", function () { imgPdfArr.splice(i, 1); renderImgPdfList(); });
-          li.appendChild(name); li.appendChild(sz); li.appendChild(up); li.appendChild(dn); li.appendChild(del);
-          ul.appendChild(li);
-        });
-        $("imgPdfGo").disabled = imgPdfArr.length < 1;
+      /* ================= Image studio engine — shared by Scan to PDF, JPG to PDF and the Image Compressor =================
+         Every page/image is { img, rot, crop:{x,y,w,h} (fractions of the rotated image), fx:{b,c,s,sh} }.
+         Rendering always runs rotate -> crop -> brightness/contrast/saturation -> sharpen. */
+      var IX_PRESETS = [
+        { id: "orig", label: "Original", fx: { b: 100, c: 100, s: 100, sh: 0 } },
+        { id: "magic", label: "Magic enhance", fx: { b: 106, c: 120, s: 115, sh: 45 } },
+        { id: "doc", label: "B&W document", fx: { b: 110, c: 140, s: 0, sh: 35 } },
+        { id: "gray", label: "Grayscale", fx: { b: 103, c: 110, s: 0, sh: 20 } },
+        { id: "light", label: "Lighten", fx: { b: 120, c: 94, s: 102, sh: 10 } }
+      ];
+      var IX_SLIDERS = [
+        { k: "b", label: "Brightness", min: 50, max: 150 },
+        { k: "c", label: "Contrast", min: 50, max: 160 },
+        { k: "s", label: "Saturation", min: 0, max: 200 },
+        { k: "sh", label: "Sharpness", min: 0, max: 100 }
+      ];
+      function ixCopyFx(fx) { return { b: fx.b, c: fx.c, s: fx.s, sh: fx.sh }; }
+      function ixFxLabel(fx) {
+        for (var i = 0; i < IX_PRESETS.length; i++) {
+          var p = IX_PRESETS[i].fx;
+          if (p.b === fx.b && p.c === fx.c && p.s === fx.s && p.sh === fx.sh) return IX_PRESETS[i].label;
+        }
+        return "Custom filter";
       }
-      wireDrop($("imgPdfDrop"), $("imgPdfFiles"), function (files) {
-        for (var i = 0; i < files.length; i++) if (/^image\//.test(files[i].type)) imgPdfArr.push(files[i]);
-        renderImgPdfList();
-      });
+      function ixCanvas(w, h) { var cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); return cv; }
+      function ixRotated(pg) {
+        var img = pg.img, rot = ((pg.rot % 360) + 360) % 360;
+        var swap = rot === 90 || rot === 270;
+        var cv = ixCanvas(swap ? img.naturalHeight : img.naturalWidth, swap ? img.naturalWidth : img.naturalHeight);
+        var ctx = cv.getContext("2d");
+        ctx.translate(cv.width / 2, cv.height / 2);
+        ctx.rotate(rot * Math.PI / 180);
+        ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+        return cv;
+      }
+      function ixApplyFx(cv, fx) {
+        var w = cv.width, h = cv.height; if (w < 2 || h < 2) return;
+        var ctx = cv.getContext("2d");
+        var id = ctx.getImageData(0, 0, w, h), d = id.data;
+        var b = fx.b / 100, c = fx.c / 100, s = fx.s / 100;
+        if (b !== 1 || c !== 1 || s !== 1) {
+          for (var i = 0; i < d.length; i += 4) {
+            var r = d[i], g = d[i + 1], bl = d[i + 2];
+            var gray = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+            r = gray + (r - gray) * s; g = gray + (g - gray) * s; bl = gray + (bl - gray) * s;
+            d[i]     = ((r * b / 255 - 0.5) * c + 0.5) * 255;
+            d[i + 1] = ((g * b / 255 - 0.5) * c + 0.5) * 255;
+            d[i + 2] = ((bl * b / 255 - 0.5) * c + 0.5) * 255;
+          }
+        }
+        var k = fx.sh / 100 * 0.9;
+        if (k > 0) {
+          var src = new Uint8ClampedArray(d);
+          for (var y = 1; y < h - 1; y++) {
+            for (var x = 1; x < w - 1; x++) {
+              var idx = (y * w + x) * 4;
+              for (var ch = 0; ch < 3; ch++) {
+                d[idx + ch] = src[idx + ch] * (1 + 4 * k) - k * (src[idx - w * 4 + ch] + src[idx + w * 4 + ch] + src[idx - 4 + ch] + src[idx + 4 + ch]);
+              }
+            }
+          }
+        }
+        ctx.putImageData(id, 0, 0);
+      }
+      function ixRender(pg, maxDim) {
+        var full = ixRotated(pg), cr = pg.crop;
+        var cw = Math.max(1, Math.round(full.width * cr.w)), ch = Math.max(1, Math.round(full.height * cr.h));
+        var cx = Math.round(full.width * cr.x), cy = Math.round(full.height * cr.y);
+        var scale = Math.min(1, maxDim / Math.max(cw, ch));
+        var out = ixCanvas(cw * scale, ch * scale);
+        out.getContext("2d").drawImage(full, cx, cy, cw, ch, 0, 0, out.width, out.height);
+        ixApplyFx(out, pg.fx);
+        return out;
+      }
+      function ixAutoCrop(full) {
+        var scale = Math.min(1, 240 / full.width);
+        var sm = ixCanvas(full.width * scale, full.height * scale);
+        var sctx = sm.getContext("2d");
+        sctx.drawImage(full, 0, 0, sm.width, sm.height);
+        var w = sm.width, h = sm.height; if (w < 20 || h < 20) return null;
+        var d; try { d = sctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+        function px(x, y) { var i = (y * w + x) * 4; return [d[i], d[i + 1], d[i + 2]]; }
+        var corners = [px(2, 2), px(w - 3, 2), px(2, h - 3), px(w - 3, h - 3)];
+        var bg = [0, 0, 0]; corners.forEach(function (p) { bg[0] += p[0] / 4; bg[1] += p[1] / 4; bg[2] += p[2] / 4; });
+        function isFg(x, y) { var p = px(x, y); return Math.abs(p[0] - bg[0]) + Math.abs(p[1] - bg[1]) + Math.abs(p[2] - bg[2]) > 70; }
+        var minX = w, maxX = -1, minY = h, maxY = -1, x, y, cnt;
+        for (y = 0; y < h; y++) { cnt = 0; for (x = 0; x < w; x++) if (isFg(x, y)) cnt++; if (cnt > w * 0.02) { if (y < minY) minY = y; if (y > maxY) maxY = y; } }
+        for (x = 0; x < w; x++) { cnt = 0; for (y = 0; y < h; y++) if (isFg(x, y)) cnt++; if (cnt > h * 0.02) { if (x < minX) minX = x; if (x > maxX) maxX = x; } }
+        if (maxX < 0 || maxY < 0) return null;
+        var bw = (maxX - minX + 1) / w, bh = (maxY - minY + 1) / h;
+        if (bw * bh < 0.12 || (bw > 0.985 && bh > 0.985)) return null;
+        var pad = 0.008;
+        var cx = Math.max(0, minX / w - pad), cy = Math.max(0, minY / h - pad);
+        return { x: cx, y: cy, w: Math.min(1 - cx, bw + pad * 2), h: Math.min(1 - cy, bh + pad * 2) };
+      }
+      function ixLoadImage(blob) {
+        return new Promise(function (res, rej) {
+          var url = URL.createObjectURL(blob), img = new Image();
+          img.onload = function () { res(img); };
+          img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("bad image")); };
+          img.src = url;
+        });
+      }
+      function ixBuildSliders(box, getFx, onChange) {
+        box.innerHTML = "";
+        IX_SLIDERS.forEach(function (cfg) {
+          var row = document.createElement("div"); row.className = "scan-slider";
+          var lab = document.createElement("label"); lab.textContent = cfg.label;
+          var inp = document.createElement("input");
+          inp.type = "range"; inp.min = cfg.min; inp.max = cfg.max; inp.step = 1; inp.setAttribute("aria-label", cfg.label);
+          var out = document.createElement("output");
+          inp.addEventListener("input", function () { var fx = getFx(); if (!fx) return; fx[cfg.k] = parseInt(inp.value, 10); out.textContent = inp.value; onChange(); });
+          row.appendChild(lab); row.appendChild(inp); row.appendChild(out);
+          row._inp = inp; row._out = out; row._k = cfg.k;
+          box.appendChild(row);
+        });
+      }
+      function ixSyncSliders(box, fx) {
+        Array.prototype.forEach.call(box.children, function (row) { row._inp.value = fx[row._k]; row._out.textContent = fx[row._k]; });
+      }
+      function ixBuildPresets(box, onPick) {
+        box.innerHTML = "";
+        IX_PRESETS.forEach(function (p) {
+          var b = document.createElement("button");
+          b.type = "button"; b.textContent = p.label; b.setAttribute("aria-pressed", "false");
+          b.addEventListener("click", function () { onPick(ixCopyFx(p.fx)); });
+          box.appendChild(b);
+        });
+      }
+      function ixSyncPresets(box, fx) {
+        var label = ixFxLabel(fx);
+        Array.prototype.forEach.call(box.children, function (b) { b.setAttribute("aria-pressed", b.textContent === label ? "true" : "false"); });
+      }
+      function ixCropLayout(cropBox, crop) {
+        cropBox.style.left = (crop.x * 100) + "%"; cropBox.style.top = (crop.y * 100) + "%";
+        cropBox.style.width = (crop.w * 100) + "%"; cropBox.style.height = (crop.h * 100) + "%";
+      }
+      function ixDragCrop(stage, cropBox, getCrop, setCrop, onEnd) {
+        var drag = null;
+        function layout() { var c = getCrop(); if (c) ixCropLayout(cropBox, c); }
+        function pos(e) { var r = stage.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; }
+        function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+        stage.addEventListener("pointerdown", function (e) {
+          if (!getCrop()) return;
+          e.preventDefault();
+          var p = pos(e), c0 = getCrop();
+          var handle = e.target.getAttribute && e.target.getAttribute("data-h");
+          var mode = handle ? handle : (e.target === cropBox ? "move" : "new");
+          drag = { mode: mode, sx: p.x, sy: p.y, c: { x: c0.x, y: c0.y, w: c0.w, h: c0.h } };
+          if (mode === "new") setCrop({ x: p.x, y: p.y, w: 0.001, h: 0.001 });
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp, { once: true });
+        });
+        function onMove(e) {
+          if (!drag) return;
+          var p = pos(e), d = drag, min = 0.04;
+          var dx = p.x - d.sx, dy = p.y - d.sy, c;
+          if (d.mode === "move") {
+            c = { x: clamp(d.c.x + dx, 0, 1 - d.c.w), y: clamp(d.c.y + dy, 0, 1 - d.c.h), w: d.c.w, h: d.c.h };
+          } else if (d.mode === "new") {
+            c = { x: Math.min(d.sx, p.x), y: Math.min(d.sy, p.y), w: Math.abs(p.x - d.sx), h: Math.abs(p.y - d.sy) };
+          } else {
+            var x1 = d.c.x, y1 = d.c.y, x2 = d.c.x + d.c.w, y2 = d.c.y + d.c.h;
+            if (d.mode.indexOf("w") >= 0) x1 = clamp(d.c.x + dx, 0, x2 - min);
+            if (d.mode.indexOf("e") >= 0) x2 = clamp(d.c.x + d.c.w + dx, x1 + min, 1);
+            if (d.mode.indexOf("n") >= 0) y1 = clamp(d.c.y + dy, 0, y2 - min);
+            if (d.mode.indexOf("s") >= 0) y2 = clamp(d.c.y + d.c.h + dy, y1 + min, 1);
+            c = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+          }
+          if (c.w >= min && c.h >= min) setCrop(c);
+        }
+        function onUp() { window.removeEventListener("pointermove", onMove); drag = null; if (onEnd) onEnd(); }
+        return layout;
+      }
+      function ixIsCropped(pg) { var c = pg.crop; return c.x > 0.001 || c.y > 0.001 || c.w < 0.999 || c.h < 0.999; }
+
+      /* Multi-page studio: page grid + per-page editor + apply-to-all bar. Used by Scan to PDF and JPG to PDF. */
+      var ixStudioCount = 0;
+      function makePageStudio(mount, msgEl, opts) {
+        opts = opts || {};
+        ixStudioCount++;
+        var uid = "ixmv" + ixStudioCount;
+        mount.innerHTML =
+          "<div class=\"studio-list\">" +
+            "<div class=\"scan-allbar\" hidden>" +
+              "<h3 class=\"scan-h\">Filter for all pages</h3>" +
+              "<div class=\"scan-presets\" role=\"group\" aria-label=\"Preset filters for all pages\"></div>" +
+              "<div class=\"scan-sliders\"></div>" +
+              "<div class=\"btn-row\">" +
+                "<button class=\"btn\" type=\"button\" data-x=\"allApply\">Apply this filter to all pages</button>" +
+                "<button class=\"btn secondary\" type=\"button\" data-x=\"allCrop\">Auto-crop all pages</button>" +
+                "<button class=\"btn secondary\" type=\"button\" data-x=\"allReset\">Reset all pages</button>" +
+              "</div>" +
+            "</div>" +
+            "<div class=\"scan-grid\"></div>" +
+            "<p class=\"msg studio-info\" role=\"status\"></p>" +
+          "</div>" +
+          "<div class=\"studio-editor\" hidden>" +
+            "<div class=\"scan-ed-head\">" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"edBack\">&larr; All pages</button>" +
+              "<span class=\"cur\"></span>" +
+            "</div>" +
+            "<div class=\"scan-stage\"><img alt=\"Page being edited\" draggable=\"false\" /><div class=\"scan-crop\"><span class=\"scan-handle\" data-h=\"nw\"></span><span class=\"scan-handle\" data-h=\"ne\"></span><span class=\"scan-handle\" data-h=\"sw\"></span><span class=\"scan-handle\" data-h=\"se\"></span></div></div>" +
+            "<p class=\"msg\">Drag the blue corners to crop by hand, drag inside the box to move it, or drag on the photo to draw a new crop area.</p>" +
+            "<div class=\"btn-row\">" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"edAuto\">Auto crop</button>" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"edFull\">Full page (no crop)</button>" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"edRotL\">Rotate left</button>" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"edRotR\">Rotate right</button>" +
+            "</div>" +
+            "<h3 class=\"scan-h\">Filter for this page</h3>" +
+            "<div class=\"scan-presets\" role=\"group\" aria-label=\"Preset filters for this page\"></div>" +
+            "<div class=\"scan-sliders\"></div>" +
+            "<p class=\"msg\">Sharpness is applied in the final PDF (the preview shows brightness, contrast and saturation).</p>" +
+            "<div class=\"btn-row\"><button class=\"btn secondary\" type=\"button\" data-x=\"edApplyAll\">Use this page's filter on all pages</button></div>" +
+            "<h3 class=\"scan-h\">Move this page</h3>" +
+            "<div class=\"scan-move\">" +
+              "<div class=\"field\"><label for=\"" + uid + "\">Move to page number</label><input type=\"number\" id=\"" + uid + "\" min=\"1\" step=\"1\" /></div>" +
+              "<button class=\"btn secondary\" type=\"button\" data-x=\"moveBtn\">Move page</button>" +
+              "<button class=\"btn\" type=\"button\" data-x=\"edDone\">Done</button>" +
+            "</div>" +
+          "</div>";
+        var listView = mount.querySelector(".studio-list"), editor = mount.querySelector(".studio-editor");
+        var grid = mount.querySelector(".scan-grid"), info = mount.querySelector(".studio-info");
+        var allBar = mount.querySelector(".scan-allbar");
+        var allPresets = allBar.querySelector(".scan-presets"), allSliders = allBar.querySelector(".scan-sliders");
+        var stage = editor.querySelector(".scan-stage"), edImg = stage.querySelector("img"), cropBox = stage.querySelector(".scan-crop");
+        var edTitle = editor.querySelector(".scan-ed-head .cur");
+        var edPresets = editor.querySelectorAll(".scan-presets")[0], edSliders = editor.querySelector(".scan-sliders");
+        var moveInput = editor.querySelector(".scan-move input");
+        var pages = [], edIdx = -1, allFx = { b: 100, c: 100, s: 100, sh: 0 };
+        function say(t, kind) { if (!msgEl) return; msgEl.textContent = t || ""; msgEl.className = "msg" + (kind ? " " + kind : ""); }
+        function cur() { return edIdx >= 0 && edIdx < pages.length ? pages[edIdx] : null; }
+        var layoutCrop = ixDragCrop(stage, cropBox,
+          function () { var p = cur(); return p ? p.crop : null; },
+          function (c) { var p = cur(); if (p) { p.crop = c; layoutCrop(); } });
+        function renderGrid() {
+          grid.innerHTML = "";
+          pages.forEach(function (pg, i) {
+            var card = document.createElement("div"); card.className = "scan-card";
+            var img = document.createElement("img");
+            img.src = ixRender(pg, 340).toDataURL("image/jpeg", 0.82);
+            img.alt = "Page " + (i + 1);
+            var bar = document.createElement("div"); bar.className = "scan-card-bar";
+            var num = document.createElement("span"); num.className = "scan-num"; num.textContent = "Page " + (i + 1);
+            var fxl = document.createElement("span"); fxl.className = "scan-fx";
+            fxl.textContent = ixFxLabel(pg.fx) + (ixIsCropped(pg) ? " · cropped" : "") + (pg.rot ? " · rotated" : "");
+            bar.appendChild(num); bar.appendChild(fxl);
+            var btns = document.createElement("div"); btns.className = "scan-card-btns";
+            btns.innerHTML =
+              "<button type=\"button\" data-act=\"first\" data-i=\"" + i + "\" title=\"Move to first page\">First</button>" +
+              "<button type=\"button\" data-act=\"left\" data-i=\"" + i + "\" aria-label=\"Move page earlier\">&larr;</button>" +
+              "<button type=\"button\" data-act=\"right\" data-i=\"" + i + "\" aria-label=\"Move page later\">&rarr;</button>" +
+              "<button type=\"button\" data-act=\"edit\" data-i=\"" + i + "\">Edit</button>" +
+              "<button type=\"button\" class=\"del\" data-act=\"del\" data-i=\"" + i + "\" aria-label=\"Delete page\">&times;</button>";
+            if (i === 0) { btns.querySelector("[data-act=first]").disabled = true; btns.querySelector("[data-act=left]").disabled = true; }
+            if (i === pages.length - 1) btns.querySelector("[data-act=right]").disabled = true;
+            card.appendChild(img); card.appendChild(bar); card.appendChild(btns);
+            grid.appendChild(card);
+          });
+          info.textContent = pages.length ? pages.length + " page(s) — no limit, keep adding. Arrange with First / arrow buttons, or open a page and jump it to any number." : "";
+          info.className = "msg" + (pages.length ? " ok" : "");
+          allBar.hidden = pages.length < 1;
+          if (opts.onPagesChanged) opts.onPagesChanged(pages.length);
+        }
+        function movePage(i, to) {
+          if (i === to || to < 0 || to >= pages.length) return;
+          var pg = pages.splice(i, 1)[0];
+          pages.splice(to, 0, pg);
+          renderGrid();
+        }
+        grid.addEventListener("click", function (e) {
+          var btn = e.target.closest ? e.target.closest("button[data-act]") : null;
+          if (!btn || btn.disabled) return;
+          var i = parseInt(btn.getAttribute("data-i"), 10), act = btn.getAttribute("data-act");
+          if (act === "first") movePage(i, 0);
+          else if (act === "left") movePage(i, i - 1);
+          else if (act === "right") movePage(i, i + 1);
+          else if (act === "del") { pages.splice(i, 1); renderGrid(); }
+          else if (act === "edit") openEditor(i);
+        });
+        function previewFx() {
+          var p = cur(); if (!p) return;
+          edImg.style.filter = "brightness(" + p.fx.b + "%) contrast(" + p.fx.c + "%) saturate(" + p.fx.s + "%)";
+        }
+        function refreshEditor() {
+          var p = cur(); if (!p) { closeEditor(); return; }
+          edTitle.textContent = "Page " + (edIdx + 1) + " of " + pages.length;
+          moveInput.value = edIdx + 1; moveInput.max = pages.length;
+          var prev = ixRotated(p);
+          var sc = Math.min(1, 1400 / Math.max(prev.width, prev.height));
+          var small = ixCanvas(prev.width * sc, prev.height * sc);
+          small.getContext("2d").drawImage(prev, 0, 0, small.width, small.height);
+          edImg.onload = function () { layoutCrop(); previewFx(); };
+          edImg.src = small.toDataURL("image/jpeg", 0.88);
+          ixSyncSliders(edSliders, p.fx);
+          ixSyncPresets(edPresets, p.fx);
+        }
+        function openEditor(i) { edIdx = i; listView.hidden = true; editor.hidden = false; refreshEditor(); }
+        function closeEditor() { edIdx = -1; editor.hidden = true; listView.hidden = false; renderGrid(); }
+        function edRotate(deg) {
+          var p = cur(); if (!p) return;
+          p.rot = ((p.rot + deg) % 360 + 360) % 360;
+          p.crop = { x: 0, y: 0, w: 1, h: 1 };
+          var f = ixAutoCrop(ixRotated(p)); if (f) p.crop = f;
+          refreshEditor();
+        }
+        editor.querySelector("[data-x=edBack]").addEventListener("click", closeEditor);
+        editor.querySelector("[data-x=edDone]").addEventListener("click", closeEditor);
+        editor.querySelector("[data-x=edAuto]").addEventListener("click", function () {
+          var p = cur(); if (!p) return;
+          var f = ixAutoCrop(ixRotated(p));
+          if (f) { p.crop = f; layoutCrop(); say("Auto-crop applied to page " + (edIdx + 1) + ".", "ok"); }
+          else say("No clear document edge found on this page — drag the blue corners to crop by hand.", "err");
+        });
+        editor.querySelector("[data-x=edFull]").addEventListener("click", function () {
+          var p = cur(); if (!p) return;
+          p.crop = { x: 0, y: 0, w: 1, h: 1 }; layoutCrop();
+        });
+        editor.querySelector("[data-x=edRotL]").addEventListener("click", function () { edRotate(-90); });
+        editor.querySelector("[data-x=edRotR]").addEventListener("click", function () { edRotate(90); });
+        editor.querySelector("[data-x=moveBtn]").addEventListener("click", function () {
+          var p = cur(); if (!p) return;
+          var to = parseInt(moveInput.value, 10);
+          if (isNaN(to)) return;
+          to = Math.max(1, Math.min(pages.length, to)) - 1;
+          pages.splice(edIdx, 1); pages.splice(to, 0, p);
+          edIdx = to; refreshEditor();
+          say("Page moved to position " + (to + 1) + ".", "ok");
+        });
+        editor.querySelector("[data-x=edApplyAll]").addEventListener("click", function () {
+          var p = cur(); if (!p) return;
+          pages.forEach(function (pg) { pg.fx = ixCopyFx(p.fx); });
+          say("This page's filter is now on all " + pages.length + " page(s).", "ok");
+        });
+        ixBuildSliders(edSliders, function () { var p = cur(); return p ? p.fx : null; }, function () {
+          var p = cur(); if (!p) return;
+          previewFx(); ixSyncPresets(edPresets, p.fx);
+        });
+        ixBuildPresets(edPresets, function (fx) {
+          var p = cur(); if (!p) return;
+          p.fx = fx; ixSyncSliders(edSliders, p.fx); ixSyncPresets(edPresets, p.fx); previewFx();
+        });
+        ixBuildSliders(allSliders, function () { return allFx; }, function () { ixSyncPresets(allPresets, allFx); });
+        ixBuildPresets(allPresets, function (fx) {
+          allFx = fx; ixSyncSliders(allSliders, allFx); ixSyncPresets(allPresets, allFx);
+        });
+        ixSyncSliders(allSliders, allFx); ixSyncPresets(allPresets, allFx);
+        allBar.querySelector("[data-x=allApply]").addEventListener("click", function () {
+          pages.forEach(function (pg) { pg.fx = ixCopyFx(allFx); });
+          renderGrid();
+          say("Filter applied to all " + pages.length + " page(s).", "ok");
+        });
+        allBar.querySelector("[data-x=allCrop]").addEventListener("click", function () {
+          var n = 0;
+          pages.forEach(function (pg) { var f = ixAutoCrop(ixRotated(pg)); if (f) { pg.crop = f; n++; } });
+          renderGrid();
+          say("Auto-crop applied — document edges found on " + n + " of " + pages.length + " page(s).", "ok");
+        });
+        allBar.querySelector("[data-x=allReset]").addEventListener("click", function () {
+          pages.forEach(function (pg) { pg.crop = { x: 0, y: 0, w: 1, h: 1 }; pg.rot = 0; pg.fx = { b: 100, c: 100, s: 100, sh: 0 }; });
+          renderGrid();
+          say("All pages reset — crops, rotation and filters cleared.", "ok");
+        });
+        async function addBlob(blob) {
+          var img = await ixLoadImage(blob);
+          var pg = { img: img, rot: 0, crop: { x: 0, y: 0, w: 1, h: 1 }, fx: { b: 100, c: 100, s: 100, sh: 0 } };
+          var f = ixAutoCrop(ixRotated(pg));
+          if (f) pg.crop = f;
+          pages.push(pg);
+          renderGrid();
+          return pg;
+        }
+        async function addFiles(files) {
+          var n = 0;
+          for (var i = 0; i < files.length; i++) {
+            if (!/^image\//.test(files[i].type)) continue;
+            try { await addBlob(files[i]); n++; } catch (e) {}
+          }
+          return n;
+        }
+        renderGrid();
+        return {
+          addBlob: addBlob,
+          addFiles: addFiles,
+          pages: function () { return pages; },
+          count: function () { return pages.length; },
+          clear: function () { pages = []; if (edIdx >= 0) closeEditor(); else renderGrid(); }
+        };
+      }
+
+      /* Single-image editor (crop / rotate / filters) — used by the Image Compressor. */
+      function makeSingleEditor(mount, onChange) {
+        mount.innerHTML =
+          "<div class=\"scan-stage\"><img alt=\"Photo being edited\" draggable=\"false\" /><div class=\"scan-crop\"><span class=\"scan-handle\" data-h=\"nw\"></span><span class=\"scan-handle\" data-h=\"ne\"></span><span class=\"scan-handle\" data-h=\"sw\"></span><span class=\"scan-handle\" data-h=\"se\"></span></div></div>" +
+          "<p class=\"msg\">Drag the blue corners to crop by hand, drag inside the box to move it, or drag on the photo to draw a new crop area.</p>" +
+          "<div class=\"btn-row\">" +
+            "<button class=\"btn secondary\" type=\"button\" data-x=\"auto\">Auto crop</button>" +
+            "<button class=\"btn secondary\" type=\"button\" data-x=\"full\">Full image (no crop)</button>" +
+            "<button class=\"btn secondary\" type=\"button\" data-x=\"rotL\">Rotate left</button>" +
+            "<button class=\"btn secondary\" type=\"button\" data-x=\"rotR\">Rotate right</button>" +
+          "</div>" +
+          "<div class=\"scan-presets\" role=\"group\" aria-label=\"Preset filters\"></div>" +
+          "<div class=\"scan-sliders\"></div>" +
+          "<p class=\"msg\">Sharpness is applied in the downloaded file (the preview shows brightness, contrast and saturation).</p>";
+        var stage = mount.querySelector(".scan-stage"), img = stage.querySelector("img"), cropBox = stage.querySelector(".scan-crop");
+        var presetsBox = mount.querySelector(".scan-presets"), slidersBox = mount.querySelector(".scan-sliders");
+        var page = null;
+        var layoutCrop = ixDragCrop(stage, cropBox,
+          function () { return page ? page.crop : null; },
+          function (c) { if (page) { page.crop = c; layoutCrop(); } },
+          function () { onChange(); });
+        function previewFx() {
+          if (!page) return;
+          img.style.filter = "brightness(" + page.fx.b + "%) contrast(" + page.fx.c + "%) saturate(" + page.fx.s + "%)";
+        }
+        function refresh() {
+          if (!page) return;
+          var prev = ixRotated(page);
+          var sc = Math.min(1, 1200 / Math.max(prev.width, prev.height));
+          var small = ixCanvas(prev.width * sc, prev.height * sc);
+          small.getContext("2d").drawImage(prev, 0, 0, small.width, small.height);
+          img.onload = function () { layoutCrop(); previewFx(); };
+          img.src = small.toDataURL("image/jpeg", 0.88);
+          ixSyncSliders(slidersBox, page.fx);
+          ixSyncPresets(presetsBox, page.fx);
+        }
+        function rotate(deg) {
+          if (!page) return;
+          page.rot = ((page.rot + deg) % 360 + 360) % 360;
+          page.crop = { x: 0, y: 0, w: 1, h: 1 };
+          var f = ixAutoCrop(ixRotated(page)); if (f) page.crop = f;
+          refresh(); onChange();
+        }
+        mount.querySelector("[data-x=auto]").addEventListener("click", function () {
+          if (!page) return;
+          var f = ixAutoCrop(ixRotated(page));
+          if (f) { page.crop = f; layoutCrop(); onChange(); }
+        });
+        mount.querySelector("[data-x=full]").addEventListener("click", function () {
+          if (!page) return;
+          page.crop = { x: 0, y: 0, w: 1, h: 1 }; layoutCrop(); onChange();
+        });
+        mount.querySelector("[data-x=rotL]").addEventListener("click", function () { rotate(-90); });
+        mount.querySelector("[data-x=rotR]").addEventListener("click", function () { rotate(90); });
+        ixBuildSliders(slidersBox, function () { return page ? page.fx : null; }, function () {
+          if (!page) return;
+          previewFx(); ixSyncPresets(presetsBox, page.fx); onChange();
+        });
+        ixBuildPresets(presetsBox, function (fx) {
+          if (!page) return;
+          page.fx = fx; ixSyncSliders(slidersBox, page.fx); ixSyncPresets(presetsBox, page.fx); previewFx(); onChange();
+        });
+        return {
+          setImage: function (imgEl) {
+            page = { img: imgEl, rot: 0, crop: { x: 0, y: 0, w: 1, h: 1 }, fx: { b: 100, c: 100, s: 100, sh: 0 } };
+            var f = ixAutoCrop(ixRotated(page));
+            if (f) page.crop = f;
+            refresh();
+          },
+          render: function (maxDim) { return page ? ixRender(page, maxDim) : null; },
+          has: function () { return !!page; }
+        };
+      }
+
+      /* ----- Images to PDF ----- */
       function fileToPngBytes(file) {
         return new Promise(function (resolve, reject) {
           var url = URL.createObjectURL(file);
@@ -849,30 +1292,27 @@
           img.src = url;
         });
       }
+      var imgPdfStudio = makePageStudio($("imgPdfStudio"), $("imgPdfMsg"), {
+        onPagesChanged: function (n) { $("imgPdfGo").disabled = n < 1; }
+      });
+      wireDrop($("imgPdfDrop"), $("imgPdfFiles"), async function (files) {
+        var n = await imgPdfStudio.addFiles(files);
+        if (n) { var msg = $("imgPdfMsg"); msg.textContent = n + " image(s) added and auto-cropped. Tap Edit on any image to adjust crop, rotation and filters, or move it to another position."; msg.className = "msg ok"; }
+      });
       $("imgPdfGo").addEventListener("click", async function () {
         var msg = $("imgPdfMsg");
-        if (!imgPdfArr.length || !pdfLibReady(msg)) return;
-        msg.textContent = "Building your PDF…"; msg.className = "msg";
+        var pages = imgPdfStudio.pages();
+        if (!pages.length || !pdfLibReady(msg)) return;
+        msg.textContent = "Building your PDF — applying crop, rotation and filters…"; msg.className = "msg";
         try {
-          var doc = await PDFLib.PDFDocument.create();
-          var mode = $("imgPdfSize").value;
-          for (var i = 0; i < imgPdfArr.length; i++) {
-            var f = imgPdfArr[i], bytes = await f.arrayBuffer(), emb;
-            if (f.type === "image/jpeg" || f.type === "image/jpg") emb = await doc.embedJpg(bytes);
-            else if (f.type === "image/png") emb = await doc.embedPng(bytes);
-            else emb = await doc.embedPng(await fileToPngBytes(f));
-            var pw, ph;
-            if (mode === "fit") { pw = emb.width; ph = emb.height; }
-            else if (mode === "letter") { pw = 612; ph = 792; }
-            else { pw = 595.28; ph = 841.89; }
-            var page = doc.addPage([pw, ph]);
-            var margin = mode === "fit" ? 0 : 36;
-            var scale = Math.min((pw - margin * 2) / emb.width, (ph - margin * 2) / emb.height);
-            var w = emb.width * scale, h = emb.height * scale;
-            page.drawImage(emb, { x: (pw - w) / 2, y: (ph - h) / 2, width: w, height: h });
+          var files = [];
+          for (var i = 0; i < pages.length; i++) {
+            var cv = ixRender(pages[i], 2000);
+            var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.9); });
+            files.push(new File([blob], "image-" + (i + 1) + ".jpg", { type: "image/jpeg" }));
           }
-          downloadBlob(new Blob([await doc.save()], { type: "application/pdf" }), "images.pdf");
-          msg.textContent = "Done — PDF with " + imgPdfArr.length + " image(s) downloaded."; msg.className = "msg ok";
+          downloadBlob(await imagesToPdfBlob(files, $("imgPdfSize").value), "images.pdf");
+          msg.textContent = "Done — PDF with " + pages.length + " image(s) downloaded."; msg.className = "msg ok";
         } catch (e) {
           msg.textContent = "One of those images could not be added. Try JPG or PNG files."; msg.className = "msg err";
         }
@@ -1302,6 +1742,11 @@
 
       /* ================= Image compressor ================= */
       var imgState = { file: null, url: null, blob: null };
+      var imgEditTimer = null;
+      var imgEditor = makeSingleEditor($("imgEditMount"), function () {
+        if (imgEditTimer) clearTimeout(imgEditTimer);
+        imgEditTimer = setTimeout(compressImage, 140);
+      });
       function handleImageFile(file) {
         var msg = $("imgMsg");
         if (!file || !/^image\//.test(file.type)) { msg.textContent = "Please choose an image file."; msg.className = "msg err"; return; }
@@ -1312,37 +1757,37 @@
         $("imgBeforeSize").textContent = fmtBytes(file.size);
         $("imgControls").hidden = false;
         msg.textContent = ""; msg.className = "msg";
-        compressImage();
+        var im = new Image();
+        im.onload = function () { imgEditor.setImage(im); compressImage(); };
+        im.src = imgState.url;
       }
       wireDrop($("imgDrop"), $("imgFile"), function (files) { handleImageFile(files[0]); });
       function compressImage() {
         if (!imgState.file) return;
-        var img = new Image();
-        img.onload = function () {
-          var maxW = parseInt($("imgMaxW").value, 10);
-          var scale = maxW > 0 && img.naturalWidth > maxW ? maxW / img.naturalWidth : 1;
-          var canvas = document.createElement("canvas");
-          canvas.width = Math.round(img.naturalWidth * scale);
-          canvas.height = Math.round(img.naturalHeight * scale);
-          var ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          var format = $("imgFormat").value;
-          var q = parseInt($("imgQuality").value, 10) / 100;
-          canvas.toBlob(function (blob) {
-            if (!blob) return;
-            if (imgState.blob) URL.revokeObjectURL(imgState.blob);
-            imgState.blob = URL.createObjectURL(blob);
-            $("imgAfter").src = imgState.blob;
-            $("imgAfterSize").textContent = fmtBytes(blob.size) + " · " + canvas.width + "×" + canvas.height;
-            var savedPct = imgState.file.size ? Math.round((1 - blob.size / imgState.file.size) * 100) : 0;
-            $("imgSaved").textContent = savedPct > 0 ? "(" + savedPct + "% smaller)" : "";
-            var ext = format === "image/png" ? "png" : format === "image/webp" ? "webp" : "jpg";
-            var dl = $("imgDownload");
-            dl.href = imgState.blob;
-            dl.setAttribute("download", imgState.file.name.replace(/\.[^.]+$/, "") + "-compressed." + ext);
-          }, format, q);
-        };
-        img.src = imgState.url;
+        var srcCv = imgEditor.has() ? imgEditor.render(2600) : null;
+        if (!srcCv) return;
+        var maxW = parseInt($("imgMaxW").value, 10);
+        var scale = maxW > 0 && srcCv.width > maxW ? maxW / srcCv.width : 1;
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.round(srcCv.width * scale);
+        canvas.height = Math.round(srcCv.height * scale);
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(srcCv, 0, 0, canvas.width, canvas.height);
+        var format = $("imgFormat").value;
+        var q = parseInt($("imgQuality").value, 10) / 100;
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          if (imgState.blob) URL.revokeObjectURL(imgState.blob);
+          imgState.blob = URL.createObjectURL(blob);
+          $("imgAfter").src = imgState.blob;
+          $("imgAfterSize").textContent = fmtBytes(blob.size) + " · " + canvas.width + "×" + canvas.height;
+          var savedPct = imgState.file.size ? Math.round((1 - blob.size / imgState.file.size) * 100) : 0;
+          $("imgSaved").textContent = savedPct > 0 ? "(" + savedPct + "% smaller)" : "";
+          var ext = format === "image/png" ? "png" : format === "image/webp" ? "webp" : "jpg";
+          var dl = $("imgDownload");
+          dl.href = imgState.blob;
+          dl.setAttribute("download", imgState.file.name.replace(/\.[^.]+$/, "") + "-compressed." + ext);
+        }, format, q);
       }
       ["imgQuality", "imgMaxW", "imgFormat"].forEach(function (id) {
         $(id).addEventListener("input", function () { $("imgQualityVal").textContent = $("imgQuality").value; compressImage(); });
@@ -1702,24 +2147,15 @@
       });
 
       /* ----- Scan to PDF ----- */
-      var scanArr = [], scanStream = null;
-      function renderScanThumbs() {
-        var box = $("scanThumbs"); box.innerHTML = "";
-        scanArr.forEach(function (f) {
-          var img = document.createElement("img");
-          img.src = URL.createObjectURL(f);
-          img.alt = "Scanned page";
-          box.appendChild(img);
-        });
-        $("scanInfo").textContent = scanArr.length ? scanArr.length + " page(s) captured." : "";
-        $("scanInfo").className = "msg" + (scanArr.length ? " ok" : "");
-        $("scanGo").disabled = scanArr.length < 1;
-      }
-      wireDrop($("scanDrop"), $("scanFiles"), function (files) {
-        for (var i = 0; i < files.length; i++) if (/^image\//.test(files[i].type)) scanArr.push(files[i]);
-        renderScanThumbs();
+      var scanStudio = makePageStudio($("scanStudio"), $("scanMsg"), {
+        onPagesChanged: function (n) { $("scanGo").disabled = n < 1; }
       });
-      $("scanClear").addEventListener("click", function () { scanArr = []; renderScanThumbs(); });
+      var scanStream = null;
+      wireDrop($("scanDrop"), $("scanFiles"), async function (files) {
+        var n = await scanStudio.addFiles(files);
+        if (n) { var msg = $("scanMsg"); msg.textContent = n + " page(s) added and auto-cropped. Tap Edit on any page to adjust crop, rotation and filters."; msg.className = "msg ok"; }
+      });
+      $("scanClear").addEventListener("click", function () { scanStudio.clear(); });
       $("scanCamBtn").addEventListener("click", async function () {
         var msg = $("scanMsg");
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -1730,7 +2166,7 @@
           var v = $("scanVideo");
           v.srcObject = scanStream; v.hidden = false;
           $("scanSnap").hidden = false; $("scanCamStop").hidden = false; $("scanCamBtn").hidden = true;
-          msg.textContent = "Camera open — point it at a page and tap Capture page."; msg.className = "msg ok";
+          msg.textContent = "Camera open — point it at a page and tap Capture page. Capture as many pages as you like."; msg.className = "msg ok";
         } catch (e) {
           msg.textContent = "Camera permission was not given — use the photo picker above instead."; msg.className = "msg err";
         }
@@ -1746,20 +2182,32 @@
         var canvas = document.createElement("canvas");
         canvas.width = v.videoWidth; canvas.height = v.videoHeight;
         canvas.getContext("2d").drawImage(v, 0, 0);
-        canvas.toBlob(function (b) {
-          if (b) { scanArr.push(new File([b], "scan-" + (scanArr.length + 1) + ".jpg", { type: "image/jpeg" })); renderScanThumbs(); }
+        canvas.toBlob(async function (b) {
+          if (!b) return;
+          try {
+            await scanStudio.addBlob(b);
+            var msg = $("scanMsg");
+            msg.textContent = "Page " + scanStudio.count() + " captured and auto-cropped — keep scanning, or close the camera and edit your pages."; msg.className = "msg ok";
+          } catch (e) {}
         }, "image/jpeg", 0.92);
       });
       $("scanGo").addEventListener("click", async function () {
         var msg = $("scanMsg");
-        if (!scanArr.length || !pdfLibReady(msg)) return;
-        msg.textContent = "Building your scanned PDF…"; msg.className = "msg";
+        var pages = scanStudio.pages();
+        if (!pages.length || !pdfLibReady(msg)) return;
+        msg.textContent = "Building your scanned PDF — applying crop, rotation and filters to " + pages.length + " page(s)…"; msg.className = "msg";
         try {
-          var blob = await imagesToPdfBlob(scanArr, $("scanSize").value);
-          downloadBlob(blob, "scanned.pdf");
-          msg.textContent = "Done — scanned.pdf downloaded with " + scanArr.length + " page(s)."; msg.className = "msg ok";
+          var files = [];
+          for (var i = 0; i < pages.length; i++) {
+            var cv = ixRender(pages[i], 2000);
+            var blob = await new Promise(function (res) { cv.toBlob(res, "image/jpeg", 0.9); });
+            files.push(new File([blob], "page-" + (i + 1) + ".jpg", { type: "image/jpeg" }));
+          }
+          var out = await imagesToPdfBlob(files, $("scanSize").value);
+          downloadBlob(out, "scanned.pdf");
+          msg.textContent = "Done — scanned.pdf downloaded with " + pages.length + " page(s)."; msg.className = "msg ok";
         } catch (e) {
-          msg.textContent = "One of those scans could not be added. Try JPG or PNG photos."; msg.className = "msg err";
+          msg.textContent = "Something went wrong building the PDF. Try again with fewer or smaller photos."; msg.className = "msg err";
         }
       });
 
