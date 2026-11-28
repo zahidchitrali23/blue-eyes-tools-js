@@ -50,7 +50,9 @@
         json:     { title: "JSON Formatter", sub: "Text & Writing", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>' },
         age:      { title: "Age Calculator", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' },
         bmi:      { title: "BMI Calculator", sub: "Converters", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' },
-        percent:  { title: "Percentage Calculator", sub: "Converters", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>' }
+        percent:  { title: "Percentage Calculator", sub: "Converters", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>' },
+        calc:     { title: "Calculators", sub: "Group · Age, BMI & Percentage", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
+        texttools:{ title: "Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' }
       };
       var sheet = $("sheet"), backdrop = $("sheetBackdrop"), lastFocus = null;
       function openTool(key) {
@@ -99,11 +101,19 @@
         var q = $("toolSearch").value.trim().toLowerCase();
         var visible = 0;
         $$("#toolGrid .card").forEach(function (card) {
-          var catOk = currentFilter === "all" || card.getAttribute("data-cat") === currentFilter;
-          var hay = (card.querySelector("h3").textContent + " " + (card.getAttribute("data-keys") || "")).toLowerCase();
-          var qOk = !q || hay.indexOf(q) !== -1;
-          var show = catOk && qOk;
-          card.style.display = show ? "" : "none";
+          var show;
+          if (q) {
+            /* Search looks through every tool — the trending cards, the
+               group cards and every tool that lives inside a group. */
+            var hay = (card.querySelector("h3").textContent + " " + (card.getAttribute("data-keys") || "")).toLowerCase();
+            show = hay.indexOf(q) !== -1;
+          } else if (currentFilter === "all") {
+            /* Home view: only the trending cards and the group cards. */
+            show = !card.classList.contains("in-group");
+          } else {
+            show = card.getAttribute("data-cat") === currentFilter;
+          }
+          card.style.display = show ? "flex" : "none";
           if (show) visible++;
         });
         $("toolCount").textContent = visible + (visible === 1 ? " tool" : " tools");
@@ -119,6 +129,7 @@
         a.addEventListener("click", function () { setFilter(a.getAttribute("data-nav-filter")); });
       });
       $("toolSearch").addEventListener("input", applyFilter);
+      applyFilter();
 
       /* ================= Mini converter ================= */
       var MINI = {
