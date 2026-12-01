@@ -51,7 +51,11 @@
         age:      { title: "Age Calculator", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' },
         bmi:      { title: "BMI Calculator", sub: "Converters", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' },
         percent:  { title: "Percentage Calculator", sub: "Converters", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>' },
-        calc:     { title: "Calculators", sub: "Group · Age, BMI & Percentage", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
+        currency: { title: "Currency Converter", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>' },
+        emi:      { title: "EMI Calculator", sub: "Converters", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
+        resize:   { title: "Image Resizer", sub: "Image tools", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' },
+        color:    { title: "Color Picker & Palette", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></svg>' },
+        calc:     { title: "Calculators", sub: "Group · Age, BMI, Percentage, Currency & EMI", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
         texttools:{ title: "Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' }
       };
       var sheet = $("sheet"), backdrop = $("sheetBackdrop"), lastFocus = null;
@@ -71,6 +75,7 @@
         if (key === "typing") resetTyping();
         if (key === "password" && !$("pwOut").value) genPassword();
         if (key === "age" && !$("ageAt").value) { var today = new Date(); $("ageAt").value = today.toISOString().slice(0, 10); }
+        if (key === "currency") loadCurRates();
       }
       function closeTool() {
         sheet.classList.remove("open"); backdrop.classList.remove("open");
@@ -3430,5 +3435,241 @@
       $("trDownload").addEventListener("click", function () {
         if ($("trOut").value) downloadBlob(new Blob([$("trOut").value], { type: "text/plain;charset=utf-8" }), baseName(trStore.file, "document") + "-text.txt");
       });
+      /* ================= Currency converter ================= */
+      var curRates = null, curRatesDate = "", curLoading = false;
+      var CUR_LIST = ["USD", "EUR", "GBP", "SAR", "PKR", "INR", "AED", "CNY", "JPY", "CAD", "AUD", "TRY", "CHF", "QAR", "KWD"];
+      var CUR_NAMES = { USD: "US Dollar", EUR: "Euro", GBP: "British Pound", SAR: "Saudi Riyal", PKR: "Pakistani Rupee", INR: "Indian Rupee", AED: "UAE Dirham", CNY: "Chinese Yuan", JPY: "Japanese Yen", CAD: "Canadian Dollar", AUD: "Australian Dollar", TRY: "Turkish Lira", CHF: "Swiss Franc", QAR: "Qatari Riyal", KWD: "Kuwaiti Dinar" };
+      (function fillCurSelects() {
+        ["curFrom", "curTo"].forEach(function (id) {
+          var sel = $(id);
+          CUR_LIST.forEach(function (c) { var o = document.createElement("option"); o.value = c; o.textContent = c + " — " + CUR_NAMES[c]; sel.appendChild(o); });
+        });
+        $("curFrom").value = "SAR"; $("curTo").value = "PKR";
+      })();
+      function loadCurRates() {
+        if (curRates || curLoading) return;
+        curLoading = true;
+        var msg = $("curMsg");
+        msg.textContent = "Fetching live exchange rates…"; msg.className = "msg";
+        fetch("https://open.er-api.com/v6/latest/USD").then(function (r) { if (!r.ok) throw new Error("rates unavailable"); return r.json(); }).then(function (d) {
+          curLoading = false;
+          if (!d || d.result !== "success" || !d.rates) throw new Error("bad rates");
+          curRates = d.rates; curRatesDate = d.time_last_update_utc || "";
+          msg.textContent = ""; msg.className = "msg";
+          $("curUpdated").textContent = curRatesDate ? "Live rates · updated " + curRatesDate + " · Source: open.er-api.com" : "Live rates · Source: open.er-api.com";
+          convertCurrency();
+        }).catch(function () {
+          curLoading = false;
+          msg.textContent = "Could not fetch live exchange rates — check your internet connection and try again. No rates are shown until the live feed loads.";
+          msg.className = "msg err";
+        });
+      }
+      function convertCurrency() {
+        var msg = $("curMsg");
+        var amount = parseFloat($("curAmount").value);
+        if (isNaN(amount) || amount < 0) { msg.textContent = "Enter a valid amount (0 or more)."; msg.className = "msg err"; $("curResult").hidden = true; return; }
+        if (!curRates) { loadCurRates(); return; }
+        var from = $("curFrom").value, to = $("curTo").value;
+        var rateFrom = curRates[from], rateTo = curRates[to];
+        if (!rateFrom || !rateTo) { msg.textContent = "That currency is not in today's live rates — try another one."; msg.className = "msg err"; return; }
+        msg.textContent = ""; msg.className = "msg";
+        var out = amount * rateTo / rateFrom;
+        var rate = rateTo / rateFrom;
+        $("curOut").textContent = fmtNum(amount, 2) + " " + from + " = " + fmtNum(out, 2) + " " + to;
+        $("curRate").textContent = "1 " + from + " = " + fmtNum(rate, 4) + " " + to + " · 1 " + to + " = " + fmtNum(1 / rate, 4) + " " + from;
+        $("curResult").hidden = false;
+      }
+      $("curGo").addEventListener("click", convertCurrency);
+      $("curSwap").addEventListener("click", function () { var f = $("curFrom").value; $("curFrom").value = $("curTo").value; $("curTo").value = f; convertCurrency(); });
+      ["curAmount", "curFrom", "curTo"].forEach(function (id) {
+        $(id).addEventListener("input", convertCurrency);
+        $(id).addEventListener("change", convertCurrency);
+      });
+
+      /* ================= EMI calculator ================= */
+      var emiTenureMode = "months";
+      function setEmiMode(m) {
+        emiTenureMode = m;
+        $("emiMonthsBtn").setAttribute("aria-selected", m === "months" ? "true" : "false");
+        $("emiYearsBtn").setAttribute("aria-selected", m === "years" ? "true" : "false");
+        $("emiTenureLabel").textContent = m === "months" ? "Tenure (months)" : "Tenure (years)";
+        calcEmi();
+      }
+      $("emiMonthsBtn").addEventListener("click", function () { setEmiMode("months"); });
+      $("emiYearsBtn").addEventListener("click", function () { setEmiMode("years"); });
+      function calcEmi() {
+        var msg = $("emiMsg");
+        var p = parseFloat($("emiAmount").value);
+        var annual = parseFloat($("emiRate").value);
+        var t = parseFloat($("emiTenure").value);
+        if (isNaN(p) || p <= 0 || isNaN(annual) || annual < 0 || isNaN(t) || t <= 0) {
+          msg.textContent = "Enter a loan amount above 0, an interest rate of 0 or more, and a tenure above 0.";
+          msg.className = "msg err"; $("emiResult").hidden = true; return;
+        }
+        msg.textContent = ""; msg.className = "msg";
+        var n = emiTenureMode === "years" ? Math.round(t * 12) : Math.round(t);
+        var r = annual / 100 / 12;
+        var emi = r === 0 ? p / n : p * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1);
+        var total = emi * n, interest = total - p;
+        $("emiMonthly").textContent = fmtNum(emi, 2);
+        $("emiInterest").textContent = fmtNum(interest, 2);
+        $("emiTotal").textContent = fmtNum(total, 2);
+        $("emiNote").textContent = "Loan " + fmtNum(p, 2) + " · " + fmtNum(annual, 2) + "% per year · " + n + " monthly payments" + (emiTenureMode === "years" ? " (" + fmtNum(t, 2) + " years)" : "") + ".";
+        $("emiResult").hidden = false;
+      }
+      $("emiGo").addEventListener("click", calcEmi);
+      ["emiAmount", "emiRate", "emiTenure"].forEach(function (id) { $(id).addEventListener("input", calcEmi); });
+
+      /* ================= Image resizer ================= */
+      var rzState = { file: null, url: null, blob: null, w: 0, h: 0, img: null };
+      function handleResizeFile(file) {
+        var msg = $("rzMsg");
+        if (!file || !/^image\//.test(file.type)) { msg.textContent = "Please choose an image file."; msg.className = "msg err"; return; }
+        rzState.file = file;
+        if (rzState.url) URL.revokeObjectURL(rzState.url);
+        rzState.url = URL.createObjectURL(file);
+        $("rzBefore").src = rzState.url;
+        $("rzBeforeSize").textContent = fmtBytes(file.size);
+        $("rzControls").hidden = false;
+        msg.textContent = ""; msg.className = "msg";
+        var im = new Image();
+        im.onload = function () {
+          rzState.img = im; rzState.w = im.naturalWidth; rzState.h = im.naturalHeight;
+          $("rzWidth").value = im.naturalWidth; $("rzHeight").value = im.naturalHeight;
+          $("rzBeforeSize").textContent = fmtBytes(file.size) + " · " + im.naturalWidth + "×" + im.naturalHeight;
+          resizeImage();
+        };
+        im.src = rzState.url;
+      }
+      wireDrop($("rzDrop"), $("rzFile"), function (files) { handleResizeFile(files[0]); });
+      function resizeImage() {
+        if (!rzState.img) return;
+        var w = parseInt($("rzWidth").value, 10), h = parseInt($("rzHeight").value, 10);
+        if (!w || !h || w <= 0 || h <= 0 || w > 8000 || h > 8000) { $("rzMsg").textContent = "Enter a width and height between 1 and 8000 pixels."; $("rzMsg").className = "msg err"; return; }
+        $("rzMsg").textContent = ""; $("rzMsg").className = "msg";
+        var canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        canvas.getContext("2d").drawImage(rzState.img, 0, 0, w, h);
+        var format = $("rzFormat").value;
+        var q = parseInt($("rzQuality").value, 10) / 100;
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          if (rzState.blob) URL.revokeObjectURL(rzState.blob);
+          rzState.blob = URL.createObjectURL(blob);
+          $("rzAfter").src = rzState.blob;
+          $("rzAfterSize").textContent = fmtBytes(blob.size) + " · " + w + "×" + h;
+          var ext = format === "image/png" ? "png" : format === "image/webp" ? "webp" : "jpg";
+          var dl = $("rzDownload");
+          dl.href = rzState.blob;
+          dl.setAttribute("download", rzState.file.name.replace(/\.[^.]+$/, "") + "-resized-" + w + "x" + h + "." + ext);
+        }, format, q);
+      }
+      $("rzWidth").addEventListener("input", function () {
+        if ($("rzKeep").checked && rzState.w) { var w = parseInt($("rzWidth").value, 10); if (w > 0) $("rzHeight").value = Math.max(1, Math.round(w * rzState.h / rzState.w)); }
+        resizeImage();
+      });
+      $("rzHeight").addEventListener("input", function () {
+        if ($("rzKeep").checked && rzState.w) { var h = parseInt($("rzHeight").value, 10); if (h > 0) $("rzWidth").value = Math.max(1, Math.round(h * rzState.w / rzState.h)); }
+        resizeImage();
+      });
+      $("rzScale").addEventListener("change", function () {
+        var pct = parseInt($("rzScale").value, 10);
+        if (pct > 0 && rzState.w) {
+          $("rzWidth").value = Math.max(1, Math.round(rzState.w * pct / 100));
+          $("rzHeight").value = Math.max(1, Math.round(rzState.h * pct / 100));
+          resizeImage();
+        }
+      });
+      ["rzQuality", "rzFormat"].forEach(function (id) {
+        $(id).addEventListener("input", function () { $("rzQualityVal").textContent = $("rzQuality").value; resizeImage(); });
+        $(id).addEventListener("change", function () { $("rzQualityVal").textContent = $("rzQuality").value; resizeImage(); });
+      });
+
+      /* ================= Color picker & palette ================= */
+      function hexToRgb(hex) {
+        hex = hex.replace("#", "");
+        if (hex.length === 3) hex = hex.split("").map(function (c) { return c + c; }).join("");
+        var n = parseInt(hex, 16);
+        return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+      }
+      function rgbToHex(r, g, b) {
+        function p(v) { var s = Math.round(v).toString(16); return s.length === 1 ? "0" + s : s; }
+        return ("#" + p(r) + p(g) + p(b)).toUpperCase();
+      }
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        var max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          var d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+          else if (max === g) h = (b - r) / d + 2;
+          else h = (r - g) / d + 4;
+          h *= 60;
+        }
+        return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+      }
+      function hslToRgb(h, s, l) {
+        h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+        var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+        return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+      }
+      var colorScheme = "complementary";
+      var colorBase = "#2563EB";
+      function setColorBase(hex, fromPicker) {
+        if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+        colorBase = hex.toUpperCase();
+        var rgb = hexToRgb(colorBase), hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+        if (!fromPicker) $("colorPick").value = colorBase;
+        $("colorHexIn").value = colorBase;
+        $("colorHex").textContent = colorBase;
+        $("colorRgb").textContent = "rgb(" + rgb.r + ", " + rgb.g + ", " + rgb.b + ")";
+        $("colorHsl").textContent = "hsl(" + hsl.h + ", " + hsl.s + "%, " + hsl.l + "%)";
+        $("colorPreview").style.background = colorBase;
+        renderPalette();
+      }
+      function paletteColors() {
+        var rgb = hexToRgb(colorBase), hsl = rgbToHsl(rgb.r, rgb.g, rgb.b), h = hsl.h, s = hsl.s, l = hsl.l;
+        function fromHsl(hh, ss, ll) { var c = hslToRgb(hh, ss, ll); return rgbToHex(c.r, c.g, c.b); }
+        if (colorScheme === "complementary") return [colorBase, fromHsl(h + 180, s, l), fromHsl(h + 180, s, Math.max(10, l - 20)), fromHsl(h, s, Math.min(90, l + 20)), fromHsl(h + 180, s, Math.min(90, l + 20))];
+        if (colorScheme === "analogous") return [fromHsl(h - 30, s, l), fromHsl(h - 15, s, l), colorBase, fromHsl(h + 15, s, l), fromHsl(h + 30, s, l)];
+        if (colorScheme === "triadic") return [colorBase, fromHsl(h + 120, s, l), fromHsl(h + 240, s, l), fromHsl(h + 120, s, Math.min(90, l + 18)), fromHsl(h + 240, s, Math.max(12, l - 18))];
+        if (colorScheme === "shades") return [fromHsl(h, s, Math.min(92, l + 30)), fromHsl(h, s, Math.min(90, l + 15)), colorBase, fromHsl(h, s, Math.max(10, l - 15)), fromHsl(h, s, Math.max(8, l - 30))];
+        return [fromHsl(h, s, Math.min(95, l + 35)), fromHsl(h, s, Math.min(92, l + 18)), colorBase, fromHsl(h, Math.max(10, s - 25), Math.min(92, l + 18)), fromHsl(h, Math.max(10, s - 25), Math.min(95, l + 35))];
+      }
+      function renderPalette() {
+        var wrap = $("colorSwatches");
+        wrap.innerHTML = "";
+        paletteColors().forEach(function (hex) {
+          var b = document.createElement("button");
+          b.type = "button"; b.className = "swatch"; b.title = "Copy " + hex;
+          var chip = document.createElement("i"); chip.style.background = hex;
+          var lab = document.createElement("span"); lab.textContent = hex;
+          b.appendChild(chip); b.appendChild(lab);
+          b.addEventListener("click", function () { setColorBase(hex); copyText(hex, $("colorMsg"), hex + " copied to clipboard."); });
+          wrap.appendChild(b);
+        });
+        $$("#colorSchemes [data-scheme]").forEach(function (x) { x.setAttribute("aria-selected", x.getAttribute("data-scheme") === colorScheme ? "true" : "false"); });
+      }
+      $("colorPick").addEventListener("input", function () { setColorBase($("colorPick").value, true); });
+      $("colorHexIn").addEventListener("change", function () {
+        var v = $("colorHexIn").value.trim();
+        if (v.charAt(0) !== "#") v = "#" + v;
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) { setColorBase(v); $("colorMsg").textContent = ""; $("colorMsg").className = "msg"; }
+        else { $("colorMsg").textContent = "Enter a valid 6-digit HEX code, e.g. #2563EB."; $("colorMsg").className = "msg err"; }
+      });
+      $("colorCopyHex").addEventListener("click", function () { copyText(colorBase, $("colorMsg"), "HEX copied to clipboard."); });
+      $("colorCopyRgb").addEventListener("click", function () { copyText($("colorRgb").textContent, $("colorMsg"), "RGB copied to clipboard."); });
+      $("colorCopyHsl").addEventListener("click", function () { copyText($("colorHsl").textContent, $("colorMsg"), "HSL copied to clipboard."); });
+      $$("#colorSchemes [data-scheme]").forEach(function (b) { b.addEventListener("click", function () { colorScheme = b.getAttribute("data-scheme"); renderPalette(); }); });
+      $("colorRandom").addEventListener("click", function () {
+        var h = Math.floor(Math.random() * 360);
+        var c = hslToRgb(h, 65 + Math.floor(Math.random() * 25), 45 + Math.floor(Math.random() * 15));
+        setColorBase(rgbToHex(c.r, c.g, c.b));
+      });
+      setColorBase("#2563EB");
+
       window.__betMainReady = true;
     
