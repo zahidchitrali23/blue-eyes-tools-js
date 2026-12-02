@@ -39,24 +39,24 @@
 
       /* ================= Sheet ================= */
       var TOOLS = {
-        unit:     { title: "Unit Converter", sub: "Converters", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>' },
-        typing:   { title: "Typing Test", sub: "Text & Writing", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg>' },
-        pdf:      { title: "PDF Studio — 35 Tools", sub: "PDF Studio · Smart on-device features", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>' },
-        templates:{ title: "Spreadsheet Templates", sub: "Templates", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>' },
-        image:    { title: "Image Compressor", sub: "PDF Studio", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>' },
-        password: { title: "Password Generator", sub: "Generators", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6"/></svg>' },
-        qr:       { title: "QR Code Generator", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>' },
-        words:    { title: "Word Counter", sub: "Text & Writing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' },
-        json:     { title: "JSON Formatter", sub: "Text & Writing", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>' },
-        age:      { title: "Age Calculator", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' },
-        bmi:      { title: "BMI Calculator", sub: "Converters", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' },
-        percent:  { title: "Percentage Calculator", sub: "Converters", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>' },
-        currency: { title: "Currency Converter", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>' },
-        emi:      { title: "EMI Calculator", sub: "Converters", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
-        resize:   { title: "Image Resizer", sub: "Image tools", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' },
-        color:    { title: "Color Picker & Palette", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></svg>' },
-        calc:     { title: "Calculators", sub: "Group · Age, BMI, Percentage, Currency & EMI", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
-        texttools:{ title: "Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' }
+        unit:     { title: "Free Unit Converter", sub: "Converters", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>' },
+        typing:   { title: "Free Typing Test", sub: "Text & Writing", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/></svg>' },
+        pdf:      { title: "Free PDF Studio — 35 Tools", sub: "PDF Studio · Smart on-device features", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M9 15h6M9 11h2"/></svg>' },
+        templates:{ title: "Free Spreadsheet Templates", sub: "Templates", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>' },
+        image:    { title: "Free Image Compressor", sub: "PDF Studio", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>' },
+        password: { title: "Free Password Generator", sub: "Generators", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.6"/></svg>' },
+        qr:       { title: "Free QR Code Generator", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg>' },
+        words:    { title: "Free Word Counter", sub: "Text & Writing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' },
+        json:     { title: "Free JSON Formatter", sub: "Text & Writing", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1"/></svg>' },
+        age:      { title: "Free Age Calculator", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>' },
+        bmi:      { title: "Free BMI Calculator", sub: "Converters", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l1.5 13.5a1 1 0 0 1-1 1.1H5.5a1 1 0 0 1-1-1.1L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>' },
+        percent:  { title: "Free Percentage Calculator", sub: "Converters", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>' },
+        currency: { title: "Free Currency Converter", sub: "Converters", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>' },
+        emi:      { title: "Free EMI Calculator", sub: "Converters", icon: "ic-blue", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
+        resize:   { title: "Free Image Resizer", sub: "Image tools", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' },
+        color:    { title: "Free Color Picker & Palette", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></svg>' },
+        calc:     { title: "Free Calculators", sub: "Group · Age, BMI, Percentage, Currency & EMI", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
+        texttools:{ title: "Free Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' }
       };
       var sheet = $("sheet"), backdrop = $("sheetBackdrop"), lastFocus = null;
       function openTool(key) {
@@ -1655,6 +1655,175 @@
       });
 
       /* ================= Templates ================= */
+      /* ===== Templates XLSX (node-testable) ===== */
+      /* ===== Templates XLSX (node-testable) ===== */
+      /* Templates used to download as CSV. csvCell wrapped every "=..." value
+         in double quotes, and Excel/Sheets then treat a quoted "=SUM(...)"
+         as TEXT, so totals showed as literal "=SUM(B5:B7)". Templates now
+         download as real .xlsx via SheetJS: formula cells carry a real
+         formula plus a cached value computed by the small evaluator below
+         (SUM, SUMIF and arithmetic with cell refs — the only patterns the
+         templates use). If SheetJS fails to load, tplDownload falls back
+         to the old CSV download so the button never dies. */
+      function tplColToNum(letters) {
+        var n = 0;
+        for (var i = 0; i < letters.length; i++) n = n * 26 + (letters.charCodeAt(i) - 64);
+        return n - 1;
+      }
+      function tplAddr(r, c) {
+        var letters = "";
+        var n = c + 1;
+        while (n > 0) { var m = (n - 1) % 26; letters = String.fromCharCode(65 + m) + letters; n = Math.floor((n - 1) / 26); }
+        return letters + (r + 1);
+      }
+      function tplParseRef(ref) {
+        var m = /^([A-Za-z]+)([0-9]+)$/.exec(ref);
+        if (!m) return null;
+        return { r: parseInt(m[2], 10) - 1, c: tplColToNum(m[1].toUpperCase()) };
+      }
+      function tplRawCell(grid, r, c) {
+        if (r < 0 || c < 0 || r >= grid.length) return "";
+        var row = grid[r];
+        if (!row || c >= row.length) return "";
+        var v = row[c];
+        return v == null ? "" : v;
+      }
+      function tplCellNum(grid, ref, memo, seen) {
+        var p = tplParseRef(ref);
+        if (!p) return 0;
+        var key = ref.toUpperCase();
+        if (memo.hasOwnProperty(key)) return memo[key];
+        if (seen[key]) return 0;
+        var v = tplRawCell(grid, p.r, p.c);
+        var out = 0;
+        if (typeof v === "number") out = v;
+        else if (typeof v === "string" && v.charAt(0) === "=") {
+          seen[key] = true;
+          out = tplEvalFormula(v.slice(1), grid, memo, seen);
+          delete seen[key];
+        } else if (typeof v === "string" && v !== "" && !isNaN(Number(v))) out = Number(v);
+        memo[key] = out;
+        return out;
+      }
+      function tplSumRange(grid, a, b, memo, seen) {
+        var total = 0;
+        var rTop = Math.min(a.r, b.r), rBot = Math.max(a.r, b.r);
+        var cL = Math.min(a.c, b.c), cR = Math.max(a.c, b.c);
+        for (var r = rTop; r <= rBot; r++) {
+          for (var c = cL; c <= cR; c++) total += tplCellNum(grid, tplAddr(r, c), memo, seen);
+        }
+        return total;
+      }
+      function tplSumIf(grid, a1, b1, crit, a2, b2, memo, seen) {
+        var total = 0;
+        var rows = Math.abs(b1.r - a1.r) + 1, cols = Math.abs(b1.c - a1.c) + 1;
+        var r0 = Math.min(a1.r, b1.r), c0 = Math.min(a1.c, b1.c);
+        var s0r = Math.min(a2.r, b2.r), s0c = Math.min(a2.c, b2.c);
+        for (var i = 0; i < rows; i++) {
+          for (var j = 0; j < cols; j++) {
+            var raw = tplRawCell(grid, r0 + i, c0 + j);
+            if (String(raw) === String(crit)) total += tplCellNum(grid, tplAddr(s0r + i, s0c + j), memo, seen);
+          }
+        }
+        return total;
+      }
+      function tplEvalFormula(f, grid, memo, seen) {
+        var pos = 0;
+        function skipWs() { while (f[pos] === " " || f[pos] === "\t") pos++; }
+        function parseRange() {
+          skipWs();
+          var m = /^([A-Za-z]+)([0-9]+)/.exec(f.slice(pos));
+          if (!m) return { a: { r: 0, c: 0 }, b: { r: 0, c: 0 } };
+          pos += m[0].length;
+          var a = tplParseRef(m[0]);
+          skipWs();
+          if (f[pos] === ":") {
+            pos++; skipWs();
+            var m2 = /^([A-Za-z]+)([0-9]+)/.exec(f.slice(pos));
+            if (!m2) return { a: a, b: a };
+            pos += m2[0].length;
+            return { a: a, b: tplParseRef(m2[0]) };
+          }
+          return { a: a, b: a };
+        }
+        function parseFactor() {
+          skipWs();
+          var ch = f[pos];
+          if (!ch) return 0;
+          if (ch === "(") { pos++; var v = parseExpr(); skipWs(); if (f[pos] === ")") pos++; return v; }
+          if (ch === "-") { pos++; return -parseFactor(); }
+          if (ch === "+") { pos++; return parseFactor(); }
+          if (ch === '"') {
+            var end = f.indexOf('"', pos + 1);
+            var s = end < 0 ? "" : f.slice(pos + 1, end);
+            pos = end < 0 ? f.length : end + 1;
+            return s;
+          }
+          if (/[0-9.]/.test(ch)) { var m = /^[0-9]+(?:\.[0-9]*)?/.exec(f.slice(pos)); pos += m[0].length; return parseFloat(m[0]); }
+          if (/[A-Za-z]/.test(ch)) {
+            var m = /^([A-Za-z]+)([0-9]*)/.exec(f.slice(pos));
+            var name = m[1].toUpperCase();
+            if (m[2] === "") {
+              pos += m[1].length;
+              skipWs();
+              if (f[pos] === "(") {
+                pos++;
+                if (name === "SUM") { var rng = parseRange(); skipWs(); if (f[pos] === ")") pos++; return tplSumRange(grid, rng.a, rng.b, memo, seen); }
+                if (name === "SUMIF") {
+                  var r1 = parseRange(); skipWs(); if (f[pos] === ",") pos++;
+                  var crit = parseFactor(); skipWs(); if (f[pos] === ",") pos++;
+                  var r2 = parseRange(); skipWs(); if (f[pos] === ")") pos++;
+                  return tplSumIf(grid, r1.a, r1.b, crit, r2.a, r2.b, memo, seen);
+                }
+                return 0;
+              }
+              return 0;
+            }
+            pos += m[0].length;
+            return tplCellNum(grid, m[0], memo, seen);
+          }
+          pos++;
+          return 0;
+        }
+        function parseTerm() {
+          var v = parseFactor();
+          for (;;) { skipWs(); var ch = f[pos]; if (ch === "*" || ch === "/") { pos++; var r = parseFactor(); v = ch === "*" ? v * r : v / r; } else return v; }
+        }
+        function parseExpr() {
+          var v = parseTerm();
+          for (;;) { skipWs(); var ch = f[pos]; if (ch === "+" || ch === "-") { pos++; var r = parseTerm(); v = ch === "+" ? v + r : v - r; } else return v; }
+        }
+        var out = parseExpr();
+        return typeof out === "number" && isFinite(out) ? out : 0;
+      }
+      function tplBuildWorkbook(t) {
+        var rows = t.rows();
+        var ws = XLSX.utils.aoa_to_sheet(rows);
+        var memo = {};
+        Object.keys(ws).forEach(function (addr) {
+          if (addr.charAt(0) === "!") return;
+          var cell = ws[addr];
+          if (cell && typeof cell.v === "string" && cell.v.charAt(0) === "=") {
+            var f = cell.v.slice(1);
+            ws[addr] = { f: f, t: "n", v: tplEvalFormula(f, rows, memo, {}) };
+          }
+        });
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+        return wb;
+      }
+      function tplDownload(t) {
+        if (typeof XLSX !== "undefined") {
+          try {
+            var wb = tplBuildWorkbook(t);
+            var buf = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+            downloadBlob(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), t.file);
+            return;
+          } catch (e) { /* fall through to CSV */ }
+        }
+        downloadBlob(new Blob(["\ufeff" + rowsToCsv(t.rows())], { type: "text/csv;charset=utf-8" }), t.file.replace(/\.xlsx$/i, ".csv"));
+      }
+      /* ===== End Templates XLSX ===== */
       function csvCell(v) {
         v = String(v == null ? "" : v);
         if (/^[=+\-@]/.test(v) && !/^=/.test(v)) v = "'" + v;
@@ -1663,7 +1832,7 @@
       }
       function rowsToCsv(rows) { return rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n"); }
       var TEMPLATES = [
-        { name: "Monthly Budget Planner", file: "monthly-budget-planner.csv",
+        { name: "Monthly Budget Planner", file: "monthly-budget-planner.xlsx",
           desc: "Income, bills, groceries, transport and savings with automatic totals and a what's-left summary.",
           rows: function () {
             var r = [["Monthly Budget Planner", "", "", ""], ["Month:", "", "", ""], [],
@@ -1679,17 +1848,17 @@
               ["Money left", "=B8-B21", "=C8-C21", ""], ["Savings goal", 300, "", ""]];
             return r;
           } },
-        { name: "Invoice Template", file: "invoice-template.csv",
+        { name: "Invoice Template", file: "invoice-template.xlsx",
           desc: "A clean invoice layout with your details, client details, line items, tax and a grand total formula.",
           rows: function () {
             return [["INVOICE", "", "", ""], ["Invoice number:", "INV-001", "", ""], ["Date:", "", "Due date:", ""], [],
               ["FROM", "", "BILL TO", ""], ["Your name / business", "", "Client name", ""], ["Address", "", "Address", ""], ["Email", "", "Email", ""], [],
               ["Description", "Quantity", "Unit price", "Amount"],
-              ["Service / product 1", 1, 100, "=B11*C11"], ["Service / product 2", 2, 50, "=B12*C12"], ["", "", "", "=B13*C13"], ["", "", "", "=B14*C14"],
+              ["Service / product 1", 1, 100, "=B11*C11"], ["Service / product 2", 2, 100, "=B12*C12"], ["", "", "", "=B13*C13"], ["", "", "", "=B14*C14"],
               ["", "", "Subtotal", "=SUM(D11:D14)"], ["", "", "Tax %", 0], ["", "", "Tax amount", "=D15*C16/100"],
               ["", "", "TOTAL DUE", "=D15+D17"], [], ["Payment details:", "", "", ""], ["Notes / thank you:", "", "", ""]];
           } },
-        { name: "Expense Tracker", file: "expense-tracker.csv",
+        { name: "Expense Tracker", file: "expense-tracker.xlsx",
           desc: "Log daily spending by category and payment method, with a running total and per-category sums.",
           rows: function () {
             return [["Date", "Description", "Category", "Payment method", "Amount"],
@@ -1703,7 +1872,7 @@
               ["Transport", '=SUMIF(C2:C6,"Transport",E2:E6)', "", "", ""],
               ["Eating out", '=SUMIF(C2:C6,"Eating out",E2:E6)', "", "", ""]];
           } },
-        { name: "Weekly Planner", file: "weekly-planner.csv",
+        { name: "Weekly Planner", file: "weekly-planner.xlsx",
           desc: "Plan the week day by day — top priority, tasks, appointments and notes for each day.",
           rows: function () {
             var days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -1712,7 +1881,7 @@
             r.push([], ["Weekly goals", "", "", "", ""], ["1.", "", "", "", ""], ["2.", "", "", "", ""], ["3.", "", "", "", ""]);
             return r;
           } },
-        { name: "To-Do List", file: "to-do-list.csv",
+        { name: "To-Do List", file: "to-do-list.xlsx",
           desc: "A simple task list with priority, due date and status columns that sort and filter cleanly.",
           rows: function () {
             return [["Task", "Priority", "Due date", "Status", "Notes"],
@@ -1720,7 +1889,7 @@
               ["", "High", "", "Not started", ""], ["", "Medium", "", "In progress", ""],
               ["", "Low", "", "Done", ""], ["", "", "", "", ""]];
           } },
-        { name: "Content Calendar", file: "content-calendar.csv",
+        { name: "Content Calendar", file: "content-calendar.xlsx",
           desc: "Plan blog posts, pins and social posts ahead — platform, topic, status and publish date in one sheet.",
           rows: function () {
             return [["Publish date", "Platform", "Topic / title", "Keywords", "Status", "Link"],
@@ -1734,12 +1903,12 @@
         card.className = "tpl";
         var h = document.createElement("h3"); h.textContent = t.name;
         var lg = document.createElement("div"); lg.className = "fmt-row"; lg.setAttribute("aria-hidden", "true");
-        lg.innerHTML = '<span class="fmt fmt-excel"><i>X</i>Excel</span><span class="fmt fmt-excel fmt-plain">CSV</span>';
+        lg.innerHTML = '<span class="fmt fmt-excel"><i>X</i>Excel</span><span class="fmt fmt-excel fmt-plain">XLSX</span>';
         var p = document.createElement("p"); p.textContent = t.desc;
         var b = document.createElement("button");
         b.type = "button"; b.className = "btn"; b.textContent = "Download template";
         b.addEventListener("click", function () {
-          downloadBlob(new Blob(["\ufeff" + rowsToCsv(t.rows())], { type: "text/csv;charset=utf-8" }), t.file);
+          tplDownload(t);
         });
         card.appendChild(h); card.appendChild(lg); card.appendChild(p); card.appendChild(b);
         tplGrid.appendChild(card);
