@@ -56,7 +56,8 @@
         resize:   { title: "Free Image Resizer", sub: "Image tools", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' },
         color:    { title: "Free Color Picker & Palette", sub: "Generators", icon: "ic-rose", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></svg>' },
         calc:     { title: "Free Calculators", sub: "Group · Age, BMI, Percentage, Currency & EMI", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>' },
-        texttools:{ title: "Free Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' }
+        texttools:{ title: "Free Text Tools", sub: "Group · Word Counter, JSON & Typing", icon: "ic-amber", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M9 19h6"/></svg>' },
+        authority: { title: "Free Website Authority Checker", sub: "SEO · PageRank Checker", icon: "ic-teal", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19a9 9 0 1 1 14 0"/><path d="m12 15 3.5-5.5"/></svg>' }
       };
       var sheet = $("sheet"), backdrop = $("sheetBackdrop"), lastFocus = null;
       function openTool(key) {
@@ -3842,3 +3843,97 @@
 
       window.__betMainReady = true;
     
+/* ================= Website Authority Checker (PageRank via OppAlerts) ================= */
+/* Blue Eyes Tools — Free Website Authority Checker (PageRank)
+   Fresh code, written Dec 2026. NOT Ahrefs DR and NOT Moz DA:
+   it reports OppAlerts PageRank (0-100) for the domain and the host,
+   computed from public link-graph data. No traffic or country data.
+   Data comes from the OppAlerts free PageRank API, which sends no CORS
+   headers, so the browser cannot call it directly. Calls go through a
+   tiny free Cloudflare Worker proxy (see cloudflare-worker-pagerank-proxy.js).
+   Set WORKER_URL to the deployed Worker URL. Leave it empty and the tool
+   shows a setup message instead of failing silently. */
+
+(function () {
+  "use strict";
+
+  var WORKER_URL = ""; // e.g. "https://bet-pagerank.<your-subdomain>.workers.dev"
+
+  function $(id) { return document.getElementById(id); }
+
+  function band(score) {
+    if (score === null || score === undefined) return "No score";
+    if (score <= 10) return "Very weak — very few links";
+    if (score <= 30) return "Low";
+    if (score <= 50) return "Moderate";
+    if (score <= 70) return "Strong";
+    return "Very strong";
+  }
+
+  function bar(score) {
+    var pct = Math.max(0, Math.min(100, score || 0));
+    return '<div style="height:10px;background:#e5e7eb;border-radius:6px;overflow:hidden">'
+      + '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#3b82f6,#22c55e);border-radius:6px"></div></div>';
+  }
+
+  function show(html) {
+    var out = $("authResult");
+    if (out) { out.innerHTML = html; out.hidden = false; }
+  }
+
+  function cleanHost(raw) {
+    var h = (raw || "").trim().toLowerCase();
+    h = h.replace(/^https?:\/\//, "").replace(/^www\./, "");
+    h = h.split("/")[0].split("?")[0].split("#")[0].split(":")[0];
+    return h;
+  }
+
+  async function check() {
+    var input = $("authInput");
+    var btn = $("authCheckBtn");
+    var host = cleanHost(input ? input.value : "");
+    if (!host || host.indexOf(".") === -1) {
+      show('<p style="color:#dc2626">Please enter a valid domain, e.g. example.com</p>');
+      return;
+    }
+    if (!WORKER_URL) {
+      show('<p>The checker is being connected to its data service. Please try again shortly.</p>');
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = "Checking…"; }
+    show('<p>Checking ' + host + '…</p>');
+    try {
+      var res = await fetch(WORKER_URL + "/?host=" + encodeURIComponent(host));
+      var data = await res.json();
+      if (data.status === "not_indexed") {
+        show('<p>No PageRank score found for <b>' + host + '</b> — the link graph has no record of this domain yet.</p>');
+      } else if (data.status === "error") {
+        show('<p style="color:#dc2626">' + (data.error_message || "Check failed. Please try again.") + '</p>');
+      } else {
+        var d = data.pr_domain, h = data.pr_host;
+        show(
+          '<p style="font-size:18px;margin:6px 0"><b>' + host + '</b></p>'
+          + '<p style="margin:4px 0">Domain PageRank: <b>' + (d === null ? "—" : d + " / 100") + '</b> — ' + band(d) + '</p>' + bar(d)
+          + '<p style="margin:12px 0 4px">Host PageRank: <b>' + (h === null ? "—" : h + " / 100") + '</b> — ' + band(h) + '</p>' + bar(h)
+          + '<p style="color:#6b7280;font-size:13px;margin-top:12px">PageRank (0–100) from public link data. This is not Ahrefs Domain Rating or Moz Domain Authority, and it does not include traffic estimates.</p>'
+        );
+      }
+    } catch (e) {
+      show('<p style="color:#dc2626">Could not reach the checker service. Please try again in a moment.</p>');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Check Authority"; }
+    }
+  }
+
+  function bind() {
+    var btn = $("authCheckBtn");
+    var input = $("authInput");
+    if (btn) btn.addEventListener("click", check);
+    if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter") check(); });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bind);
+  else bind();
+
+  window.BETAuthorityChecker = { check: check };
+})();
